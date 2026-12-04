@@ -41,5 +41,34 @@
   "alerts": {
     "settingsSaved": "설정이 저장되었습니다",
     "languageChanged": "언어가 {{language}}로 변경되었습니다! 🌍"
+  },
+  "purchase": {
+    "confirmTitle": "구매 확인",
+    "comingSoon": "곧 출시 예정!",
+    "revenuecatIntegration": "RevenueCat 통합이 곧 출시됩니다.",
+    "inDevelopment": "구매 시스템 개발 중"
+  },
+  "vip": {
+    "title": "👑 VIP 클럽",
+    "description": "독점 혜택을 잠금 해제하고 게임을 향상시키세요!",
+    "monthlyTitle": "월간 VIP",
+    "monthlyPrice": "$4.99",
+    "monthlyPriceVND": "125.000 VND",
+    "monthlyBenefit": "매월 자동 갱신",
+    "lifetimeTitle": "평생 VIP",
+    "lifetimePrice": "$29.99",
+    "lifetimePriceVND": "750.000 VND",
+    "lifetimeBenefit": "1회 구매, 평생 VIP",
+    "benefits": [
+      "✨ 일일 500 LUCK 보너스",
+      "🎁 50% 추가 보상",
+      "🚫 광고 없는 게임플레이",
+      "🌟 독점 VIP 테마",
+      "💎 새로운 게임 조기 접근",
+      "🎯 2배 추첨권 보상"
+    ],
+    "subscribe": "지금 구독",
+    "manageSubscription": "구독 관리",
+    "currentStatus": "현재 상태: {{status}}"
   }
 }

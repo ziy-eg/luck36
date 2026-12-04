@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   Modal,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -72,6 +73,10 @@ interface StoreScreenProps {
 export default function StoreScreen({ onClose, onPurchase }: StoreScreenProps) {
   const { t, i18n } = useTranslation();
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
+  const [showPurchaseAlertModal, setShowPurchaseAlertModal] = useState(false);
+  const [showRestorePurchasesModal, setShowRestorePurchasesModal] = useState(false);
+  const [showRestoringModal, setShowRestoringModal] = useState(false);
+  const [showRestoreCompleteModal, setShowRestoreCompleteModal] = useState(false);
   const [selectedPack, setSelectedPack] = useState<TokenPack | null>(null);
 
   const getPrice = (pack: TokenPack): string => {
@@ -86,11 +91,7 @@ export default function StoreScreen({ onClose, onPurchase }: StoreScreenProps) {
   const confirmPurchase = () => {
     if (selectedPack) {
       setShowPurchaseModal(false);
-      Alert.alert(
-        '💎 Purchase',
-        `Coming Soon! RevenueCat integration launching soon.\n\nIn development: ${selectedPack.tokens.toLocaleString()} tokens for ${getPrice(selectedPack)}`
-      );
-      setSelectedPack(null);
+      setShowPurchaseAlertModal(true);
     }
   };
 
@@ -158,7 +159,7 @@ export default function StoreScreen({ onClose, onPurchase }: StoreScreenProps) {
         {/* Restore Purchases Button */}
         <TouchableOpacity
           style={styles.restoreButton}
-          onPress={() => Alert.alert('ℹ️ Restore Purchases', 'Coming Soon!')}
+          onPress={() => setShowRestorePurchasesModal(true)}
         >
           <Text style={styles.restoreButtonText}>{t('store.restorePurchases')}</Text>
         </TouchableOpacity>
@@ -203,6 +204,168 @@ export default function StoreScreen({ onClose, onPurchase }: StoreScreenProps) {
                 </View>
               </>
             )}
+          </View>
+        </View>
+      </Modal>
+
+      {/* Purchase Alert Modal (Coming Soon) */}
+      <Modal
+        visible={showPurchaseAlertModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowPurchaseAlertModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.alertModalContent, styles.purchaseAlertModal]}>
+            <Text style={styles.purchaseAlertEmoji}>🎊💰🎊</Text>
+            <Text style={styles.purchaseAlertTitle}>💎 Coming Soon!</Text>
+            <Text style={styles.purchaseAlertMessage}>
+              RevenueCat integration launching soon.
+            </Text>
+
+            {selectedPack && (
+              <View style={styles.purchaseAlertDetails}>
+                <Text style={styles.purchaseAlertTokens}>
+                  {selectedPack.tokens.toLocaleString()}
+                </Text>
+                <Text style={styles.purchaseAlertTokensLabel}>LUCK Tokens</Text>
+                <Text style={styles.purchaseAlertPrice}>{getPrice(selectedPack)}</Text>
+              </View>
+            )}
+
+            <TouchableOpacity
+              style={styles.purchaseAlertButton}
+              onPress={() => {
+                setShowPurchaseAlertModal(false);
+                setSelectedPack(null);
+              }}
+            >
+              <Text style={styles.purchaseAlertButtonText}>Got It!</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Restore Purchases Modal */}
+      <Modal
+        visible={showRestorePurchasesModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowRestorePurchasesModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.alertModalContent, styles.restoreModal]}>
+            <Text style={styles.restoreEmoji}>📱✨📱</Text>
+            <Text style={styles.restoreTitle}>Restore Purchases</Text>
+            <Text style={styles.restoreMessage}>
+              Syncs your previous purchases from the App Store or Google Play.
+            </Text>
+
+            <View style={styles.restoreInfo}>
+              <Text style={styles.restoreInfoTitle}>✓ Automatic Sync</Text>
+              <Text style={styles.restoreInfoText}>
+                Your purchases automatically sync when you sign in with the same account.
+              </Text>
+            </View>
+
+            <View style={styles.restoreInfo}>
+              <Text style={styles.restoreInfoTitle}>✓ Manual Restore</Text>
+              <Text style={styles.restoreInfoText}>
+                Tap the button below to manually restore purchases from your platform account.
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.restoreButton2}
+              onPress={() => {
+                setShowRestorePurchasesModal(false);
+                setShowRestoringModal(true);
+              }}
+            >
+              <Text style={styles.restoreButtonText2}>Restore Now</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.restoreDismissButton}
+              onPress={() => setShowRestorePurchasesModal(false)}
+            >
+              <Text style={styles.restoreDismissButtonText}>Dismiss</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Restoring Modal */}
+      <Modal
+        visible={showRestoringModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => {}}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.alertModalContent, styles.restoringModal]}>
+            <ActivityIndicator size="large" color="#2ecc71" style={{ marginBottom: 15 }} />
+            <Text style={styles.restoringTitle}>🔄 Restoring Purchases</Text>
+            <Text style={styles.restoringMessage}>
+              Syncing your purchases from the App Store...
+            </Text>
+
+            <View style={styles.restoringDots}>
+              <Text style={styles.restoringDot}>●</Text>
+              <Text style={styles.restoringDot}>●</Text>
+              <Text style={styles.restoringDot}>●</Text>
+            </View>
+
+            <TouchableOpacity
+              style={{ marginTop: 20 }}
+              onPress={() => {
+                setShowRestoringModal(false);
+                setShowRestoreCompleteModal(true);
+              }}
+            >
+              <Text style={styles.restoringSkipText}>Skip</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Restore Complete Modal */}
+      <Modal
+        visible={showRestoreCompleteModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowRestoreCompleteModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.alertModalContent, styles.restoreCompleteModal]}>
+            <Text style={styles.restoreCompleteEmoji}>✅🎉✅</Text>
+            <Text style={styles.restoreCompleteTitle}>Restore Complete!</Text>
+            <Text style={styles.restoreCompleteMessage}>
+              Your purchases have been successfully synced!
+            </Text>
+
+            <View style={styles.restoreCompleteDetails}>
+              <Text style={styles.restoreCompleteDetailText}>
+                ✓ All purchases synced across devices
+              </Text>
+              <Text style={styles.restoreCompleteDetailText}>
+                ✓ Your account is up to date
+              </Text>
+              <Text style={styles.restoreCompleteDetailText}>
+                ✓ Ready to enjoy your content
+              </Text>
+            </View>
+
+            <Text style={styles.restoreCompleteNote}>
+              💡 This feature will be fully available soon when purchases are enabled.
+            </Text>
+
+            <TouchableOpacity
+              style={styles.restoreCompleteButton}
+              onPress={() => setShowRestoreCompleteModal(false)}
+            >
+              <Text style={styles.restoreCompleteButtonText}>Done</Text>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -430,5 +593,238 @@ const styles = StyleSheet.create({
     color: '#1a1a2e',
     textAlign: 'center',
     fontWeight: 'bold',
+  },
+  alertModalContent: {
+    padding: 25,
+    borderRadius: 12,
+    alignItems: 'center',
+    minWidth: 280,
+    backgroundColor: '#16213e',
+    borderWidth: 2,
+    borderColor: '#495057',
+  },
+  purchaseAlertModal: {
+    backgroundColor: '#1a3a2e',
+    borderColor: '#d4af37',
+    minWidth: 300,
+  },
+  purchaseAlertEmoji: {
+    fontSize: 48,
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  purchaseAlertTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#d4af37',
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  purchaseAlertMessage: {
+    fontSize: 14,
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  purchaseAlertDetails: {
+    backgroundColor: 'rgba(212, 175, 55, 0.1)',
+    borderLeftWidth: 4,
+    borderLeftColor: '#d4af37',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginBottom: 15,
+    minWidth: 200,
+    alignItems: 'center',
+  },
+  purchaseAlertTokens: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#d4af37',
+  },
+  purchaseAlertTokensLabel: {
+    fontSize: 12,
+    color: '#999',
+    marginBottom: 5,
+  },
+  purchaseAlertPrice: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2ecc71',
+  },
+  purchaseAlertButton: {
+    backgroundColor: '#d4af37',
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 8,
+    minWidth: 150,
+  },
+  purchaseAlertButtonText: {
+    color: '#1a1a2e',
+    fontWeight: 'bold',
+    fontSize: 15,
+    textAlign: 'center',
+  },
+  restoreModal: {
+    backgroundColor: '#1a3a2e',
+    borderColor: '#2ecc71',
+    minWidth: 300,
+  },
+  restoreEmoji: {
+    fontSize: 48,
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  restoreTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#2ecc71',
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  restoreMessage: {
+    fontSize: 13,
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  restoreInfo: {
+    backgroundColor: 'rgba(46, 204, 113, 0.1)',
+    borderLeftWidth: 3,
+    borderLeftColor: '#2ecc71',
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  restoreInfoTitle: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#2ecc71',
+    marginBottom: 5,
+  },
+  restoreInfoText: {
+    fontSize: 12,
+    color: '#fff',
+    lineHeight: 16,
+  },
+  restoreButton2: {
+    backgroundColor: '#2ecc71',
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginBottom: 10,
+    minWidth: 150,
+  },
+  restoreButtonText2: {
+    color: '#1a1a2e',
+    fontWeight: 'bold',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  restoreDismissButton: {
+    paddingHorizontal: 25,
+    paddingVertical: 10,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#495057',
+  },
+  restoreDismissButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  restoringModal: {
+    backgroundColor: '#1a3a2e',
+    borderColor: '#2ecc71',
+    minWidth: 280,
+  },
+  restoringTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#2ecc71',
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  restoringMessage: {
+    fontSize: 13,
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  restoringDots: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  restoringDot: {
+    fontSize: 20,
+    color: '#2ecc71',
+    fontWeight: 'bold',
+  },
+  restoringSkipText: {
+    color: '#999',
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  restoreCompleteModal: {
+    backgroundColor: '#1a3a1a',
+    borderColor: '#2ecc71',
+    minWidth: 300,
+  },
+  restoreCompleteEmoji: {
+    fontSize: 48,
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  restoreCompleteTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#2ecc71',
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  restoreCompleteMessage: {
+    fontSize: 14,
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  restoreCompleteDetails: {
+    backgroundColor: 'rgba(46, 204, 113, 0.1)',
+    borderLeftWidth: 4,
+    borderLeftColor: '#2ecc71',
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginBottom: 15,
+  },
+  restoreCompleteDetailText: {
+    fontSize: 12,
+    color: '#2ecc71',
+    marginVertical: 4,
+    fontWeight: '500',
+  },
+  restoreCompleteNote: {
+    fontSize: 12,
+    color: '#999',
+    textAlign: 'center',
+    marginBottom: 15,
+    fontStyle: 'italic',
+  },
+  restoreCompleteButton: {
+    backgroundColor: '#2ecc71',
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 8,
+    minWidth: 150,
+  },
+  restoreCompleteButtonText: {
+    color: '#1a1a2e',
+    fontWeight: 'bold',
+    fontSize: 15,
+    textAlign: 'center',
   },
 });

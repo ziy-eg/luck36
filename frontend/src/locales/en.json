@@ -41,5 +41,34 @@
   "alerts": {
     "settingsSaved": "Settings Saved",
     "languageChanged": "Language changed to {{language}}! 🌍"
+  },
+  "purchase": {
+    "confirmTitle": "Confirm Purchase",
+    "comingSoon": "Coming Soon!",
+    "revenuecatIntegration": "RevenueCat integration launching soon.",
+    "inDevelopment": "Purchase system in development"
+  },
+  "vip": {
+    "title": "👑 VIP Club",
+    "description": "Unlock exclusive benefits and boost your gameplay!",
+    "monthlyTitle": "Monthly VIP",
+    "monthlyPrice": "$4.99",
+    "monthlyPriceVND": "125.000 VND",
+    "monthlyBenefit": "Auto-renews each month",
+    "lifetimeTitle": "Lifetime VIP",
+    "lifetimePrice": "$29.99",
+    "lifetimePriceVND": "750.000 VND",
+    "lifetimeBenefit": "One-time purchase, forever VIP",
+    "benefits": [
+      "✨ 500 bonus LUCK daily",
+      "🎁 50% extra rewards",
+      "🚫 Ad-free gameplay",
+      "🌟 Exclusive VIP theme",
+      "💎 Early access to new games",
+      "🎯 2x draw pass rewards"
+    ],
+    "subscribe": "SUBSCRIBE NOW",
+    "manageSubscription": "Manage Subscription",
+    "currentStatus": "Current Status: {{status}}"
   }
 }

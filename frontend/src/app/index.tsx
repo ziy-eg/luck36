@@ -17,6 +17,7 @@ import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import i18nInstance, { LANGUAGES } from '../i18n/config';
 import StoreScreen from '../screens/StoreScreen';
+import VIPScreen from '../screens/VIPScreen';
 
 const API_BASE_URL = 'http://27.51.4.24:3000/api';
 
@@ -44,6 +45,7 @@ export default function GameScreen() {
   const [alertTitle, setAlertTitle] = useState('');
   const [alertMessage, setAlertMessage] = useState('');
   const [alertType, setAlertType] = useState<'error' | 'success'>('error');
+  const [showVIP, setShowVIP] = useState(false);
 
   useEffect(() => {
     initializeGame();
@@ -217,13 +219,22 @@ export default function GameScreen() {
           )}
         </View>
 
-        {/* Store Button */}
-        <TouchableOpacity
-          style={styles.storeButton}
-          onPress={() => setShowStore(true)}
-        >
-          <Text style={styles.storeButtonText}>🛍️</Text>
-        </TouchableOpacity>
+        {/* VIP and Store Buttons */}
+        <View style={styles.rightButtonsContainer}>
+          <TouchableOpacity
+            style={styles.vipButton}
+            onPress={() => setShowVIP(true)}
+          >
+            <Text style={styles.vipButtonText}>👑</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.storeButton}
+            onPress={() => setShowStore(true)}
+          >
+            <Text style={styles.storeButtonText}>🛍️</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <Text style={styles.title}>{t('game.title')}</Text>
@@ -406,6 +417,15 @@ export default function GameScreen() {
             </TouchableOpacity>
           </View>
         </View>
+      </Modal>
+
+      {/* VIP Modal */}
+      <Modal
+        visible={showVIP}
+        animationType="slide"
+        onRequestClose={() => setShowVIP(false)}
+      >
+        <VIPScreen onClose={() => setShowVIP(false)} />
       </Modal>
 
       {/* Store Modal */}
@@ -620,6 +640,17 @@ const styles = StyleSheet.create({
     marginBottom: 15,
     paddingHorizontal: 10,
     zIndex: 100,
+  },
+  rightButtonsContainer: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  vipButton: {
+    fontSize: 28,
+    padding: 8,
+  },
+  vipButtonText: {
+    fontSize: 28,
   },
   storeButton: {
     fontSize: 28,

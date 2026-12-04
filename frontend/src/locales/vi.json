@@ -41,5 +41,34 @@
   "alerts": {
     "settingsSaved": "Cài đặt đã được lưu",
     "languageChanged": "Ngôn ngữ đã thay đổi thành {{language}}! 🌍"
+  },
+  "purchase": {
+    "confirmTitle": "Xác nhận mua hàng",
+    "comingSoon": "Sắp ra mắt!",
+    "revenuecatIntegration": "Tích hợp RevenueCat sắp ra mắt.",
+    "inDevelopment": "Hệ thống mua hàng đang được phát triển"
+  },
+  "vip": {
+    "title": "👑 Câu lạc bộ VIP",
+    "description": "Mở khóa các lợi ích độc quyền và tăng cường trò chơi của bạn!",
+    "monthlyTitle": "VIP Hàng tháng",
+    "monthlyPrice": "$4.99",
+    "monthlyPriceVND": "125.000 VND",
+    "monthlyBenefit": "Tự động gia hạn mỗi tháng",
+    "lifetimeTitle": "VIP Suốt đời",
+    "lifetimePrice": "$29.99",
+    "lifetimePriceVND": "750.000 VND",
+    "lifetimeBenefit": "Mua một lần, VIP mãi mãi",
+    "benefits": [
+      "✨ 500 LUCK thưởng hàng ngày",
+      "🎁 Phần thưởng thêm 50%",
+      "🚫 Chơi game không quảng cáo",
+      "🌟 Chủ đề VIP độc quyền",
+      "💎 Truy cập sớm đến trò chơi mới",
+      "🎯 Phần thưởng thẻ rút thăm 2x"
+    ],
+    "subscribe": "ĐĂNG KÝ NGAY",
+    "manageSubscription": "Quản lý đăng ký",
+    "currentStatus": "Trạng thái hiện tại: {{status}}"
   }
 }

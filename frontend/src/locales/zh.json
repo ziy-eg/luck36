@@ -41,5 +41,34 @@
   "alerts": {
     "settingsSaved": "设置已保存",
     "languageChanged": "语言已更改为 {{language}}! 🌍"
+  },
+  "purchase": {
+    "confirmTitle": "确认购买",
+    "comingSoon": "即将推出!",
+    "revenuecatIntegration": "RevenueCat 整合即将推出。",
+    "inDevelopment": "购买系统开发中"
+  },
+  "vip": {
+    "title": "👑 VIP 俱乐部",
+    "description": "解锁独家福利，提升游戏体验！",
+    "monthlyTitle": "月度 VIP",
+    "monthlyPrice": "$4.99",
+    "monthlyPriceVND": "125.000 VND",
+    "monthlyBenefit": "每月自动续费",
+    "lifetimeTitle": "终身 VIP",
+    "lifetimePrice": "$29.99",
+    "lifetimePriceVND": "750.000 VND",
+    "lifetimeBenefit": "一次购买，终身 VIP",
+    "benefits": [
+      "✨ 每日 500 LUCK 奖励",
+      "🎁 额外 50% 奖励",
+      "🚫 无广告游戏",
+      "🌟 独家 VIP 主题",
+      "💎 新游戏早期访问",
+      "🎯 2倍抽奖券奖励"
+    ],
+    "subscribe": "立即订阅",
+    "manageSubscription": "管理订阅",
+    "currentStatus": "当前状态: {{status}}"
   }
 }
