@@ -1,6 +1,6 @@
 {
   "game": {
-    "title": "🎮 Trò chơi LUCK36",
+    "title": "LUCK36",
     "selectNumbers": "Chọn 1-5 số:",
     "wagerAmount": "Số tiền đặt cược:",
     "draw": "🎲 RÚT THĂM",
@@ -28,5 +28,18 @@
     "language": "Ngôn ngữ",
     "english": "English",
     "vietnamese": "Tiếng Việt"
+  },
+  "store": {
+    "title": "🛍️ Cửa hàng Token",
+    "buyNow": "MUA NGAY",
+    "tokens": "Token LUCK",
+    "bestValue": "GIỐL NHẤT",
+    "disclaimer": "💡 Token LUCK không có giá trị tiền mặt. Chúng chỉ có thể được sử dụng trong trò chơi.",
+    "restorePurchases": "Khôi phục Mua hàng",
+    "noValue": "Đây là các token ảo chỉ dành cho chơi game."
+  },
+  "alerts": {
+    "settingsSaved": "Cài đặt đã được lưu",
+    "languageChanged": "Ngôn ngữ đã thay đổi thành {{language}}! 🌍"
   }
 }

@@ -15,7 +15,8 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
-import i18nInstance from '../i18n/config';
+import i18nInstance, { LANGUAGES } from '../i18n/config';
+import StoreScreen from '../screens/StoreScreen';
 
 const API_BASE_URL = 'http://27.51.4.24:3000/api';
 
@@ -35,6 +36,14 @@ export default function GameScreen() {
   const [errorMessage, setErrorMessage] = useState('');
   const [errorTitle, setErrorTitle] = useState('');
   const [showComingSoonModal, setShowComingSoonModal] = useState(false);
+  const [showStore, setShowStore] = useState(false);
+  const [showLanguageDropdown, setShowLanguageDropdown] = useState(false);
+  const [showSuggestLanguageModal, setShowSuggestLanguageModal] = useState(false);
+  const [suggestedLanguage, setSuggestedLanguage] = useState('');
+  const [showAlertModal, setShowAlertModal] = useState(false);
+  const [alertTitle, setAlertTitle] = useState('');
+  const [alertMessage, setAlertMessage] = useState('');
+  const [alertType, setAlertType] = useState<'error' | 'success'>('error');
 
   useEffect(() => {
     initializeGame();
@@ -50,7 +59,9 @@ export default function GameScreen() {
       setSuccessMessage(t('auth.testUserCreated', { amount: initialBalance }));
       setShowSuccessModal(true);
     } catch (error: any) {
-      Alert.alert(t('auth.error'), error.response?.data?.message || error.message);
+      setAlertTitle(t('auth.error'));
+      setAlertMessage(error.response?.data?.message || error.message);
+      setShowAlertModal(true);
     }
   };
 
@@ -68,6 +79,16 @@ export default function GameScreen() {
 
   const changeLanguage = (lang: string) => {
     i18nInstance.changeLanguage(lang);
+    const languageName = LANGUAGES.find(l => l.code === lang)?.name || lang;
+
+    // Get translations in the new language
+    const title = i18nInstance.t('alerts.settingsSaved');
+    const message = i18nInstance.t('alerts.languageChanged', { language: languageName });
+
+    setAlertType('success');
+    setAlertTitle(`✅ ${title}`);
+    setAlertMessage(message);
+    setShowAlertModal(true);
   };
 
   const playGame = async () => {
@@ -122,7 +143,9 @@ export default function GameScreen() {
       setResultMessage(resultText);
       setShowResultModal(true);
     } catch (error: any) {
-      Alert.alert(t('auth.error'), error.response?.data?.message || error.message);
+      setAlertTitle(t('auth.error'));
+      setAlertMessage(error.response?.data?.message || error.message);
+      setShowAlertModal(true);
     } finally {
       setLoading(false);
     }
@@ -142,25 +165,64 @@ export default function GameScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-      {/* Language Toggle */}
-      <View style={styles.languageBar}>
+      {/* Header Bar */}
+      <View style={styles.headerBar}>
+        {/* Language Dropdown */}
+        <View style={styles.languageDropdownContainer}>
+          <TouchableOpacity
+            style={styles.languageDropdownButton}
+            onPress={() => setShowLanguageDropdown(!showLanguageDropdown)}
+          >
+            <Text style={styles.languageDropdownButtonText}>
+              {LANGUAGES.find(l => l.code === i18n.language)?.flag} {i18n.language.toUpperCase()}
+            </Text>
+          </TouchableOpacity>
+
+          {showLanguageDropdown && (
+            <View style={styles.languageDropdownMenu}>
+              {LANGUAGES.map((lang) => (
+                <TouchableOpacity
+                  key={lang.code}
+                  style={[
+                    styles.languageMenuItem,
+                    i18n.language === lang.code && styles.languageMenuItemActive,
+                  ]}
+                  onPress={() => {
+                    changeLanguage(lang.code);
+                    setShowLanguageDropdown(false);
+                  }}
+                >
+                  <Text style={styles.languageMenuItemText}>
+                    {lang.flag} {lang.initials} - {lang.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+
+              {/* Divider */}
+              <View style={styles.languageMenuDivider} />
+
+              {/* Suggest Language */}
+              <TouchableOpacity
+                style={styles.languageMenuItemSuggest}
+                onPress={() => {
+                  setShowLanguageDropdown(false);
+                  setShowSuggestLanguageModal(true);
+                }}
+              >
+                <Text style={styles.languageMenuItemSuggestText}>
+                  ✏️ Suggest Language
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+
+        {/* Store Button */}
         <TouchableOpacity
-          style={[
-            styles.langButton,
-            i18n.language === 'en' && styles.langButtonActive,
-          ]}
-          onPress={() => changeLanguage('en')}
+          style={styles.storeButton}
+          onPress={() => setShowStore(true)}
         >
-          <Text style={styles.langButtonText}>EN</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[
-            styles.langButton,
-            i18n.language === 'vi' && styles.langButtonActive,
-          ]}
-          onPress={() => changeLanguage('vi')}
-        >
-          <Text style={styles.langButtonText}>VI</Text>
+          <Text style={styles.storeButtonText}>🛍️</Text>
         </TouchableOpacity>
       </View>
 
@@ -346,6 +408,112 @@ export default function GameScreen() {
         </View>
       </Modal>
 
+      {/* Store Modal */}
+      <Modal
+        visible={showStore}
+        animationType="slide"
+        onRequestClose={() => setShowStore(false)}
+      >
+        <StoreScreen onClose={() => setShowStore(false)} />
+      </Modal>
+
+      {/* Suggest Language Modal */}
+      <Modal
+        visible={showSuggestLanguageModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowSuggestLanguageModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, styles.suggestLanguageModalContent]}>
+            <Text style={styles.suggestLanguageEmoji}>💬🌍💬</Text>
+            <Text style={styles.suggestLanguageTitle}>Suggest a Language</Text>
+            <Text style={styles.suggestLanguageSubtitle}>
+              Help us expand! What language would you like to see in LUCK36?
+            </Text>
+
+            <TextInput
+              style={styles.suggestLanguageInput}
+              placeholder="e.g., Spanish, Japanese, French..."
+              placeholderTextColor="#6c757d"
+              value={suggestedLanguage}
+              onChangeText={setSuggestedLanguage}
+              editable={true}
+            />
+
+            <View style={styles.suggestLanguageButtonContainer}>
+              <TouchableOpacity
+                style={styles.suggestLanguageCancelButton}
+                onPress={() => {
+                  setShowSuggestLanguageModal(false);
+                  setSuggestedLanguage('');
+                }}
+              >
+                <Text style={styles.suggestLanguageCancelButtonText}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.suggestLanguageSubmitButton,
+                  !suggestedLanguage.trim() && styles.suggestLanguageSubmitButtonDisabled,
+                ]}
+                onPress={() => {
+                  if (suggestedLanguage.trim()) {
+                    setShowSuggestLanguageModal(false);
+                    setAlertType('success');
+                    setAlertTitle('✅ Thank You!');
+                    setAlertMessage(`Your suggestion for "${suggestedLanguage}" has been received!\n\nWe'll consider adding it soon. 🙏`);
+                    setShowAlertModal(true);
+                    setSuggestedLanguage('');
+                  }
+                }}
+              >
+                <Text style={styles.suggestLanguageSubmitButtonText}>Submit</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Generic Alert Modal */}
+      <Modal
+        visible={showAlertModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowAlertModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View
+            style={[
+              styles.modalContent,
+              alertType === 'error' ? styles.alertModalError : styles.alertModalSuccess,
+            ]}
+          >
+            <Text style={styles.alertEmoji}>
+              {alertType === 'error' ? '⚠️' : '✅'}
+            </Text>
+            <Text
+              style={[
+                styles.alertTitle,
+                alertType === 'error' ? styles.alertTitleError : styles.alertTitleSuccess,
+              ]}
+            >
+              {alertTitle}
+            </Text>
+            <Text style={styles.alertText}>{alertMessage}</Text>
+            <TouchableOpacity
+              style={[
+                styles.alertButton,
+                alertType === 'error' ? styles.alertButtonError : styles.alertButtonSuccess,
+              ]}
+              onPress={() => setShowAlertModal(false)}
+            >
+              <Text style={styles.alertButtonText}>OK</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Success Modal */}
       <Modal
         visible={showSuccessModal}
@@ -445,25 +613,202 @@ export default function GameScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#1a1a2e', marginTop: Platform.OS === 'ios' ? 0 : 25 },
   content: { padding: 20, paddingBottom: 40 },
-  languageBar: {
+  headerBar: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: 15,
+    paddingHorizontal: 10,
+    zIndex: 100,
   },
-  langButton: {
+  storeButton: {
+    fontSize: 28,
+    padding: 8,
+  },
+  storeButtonText: {
+    fontSize: 28,
+  },
+  languageDropdownContainer: {
+    position: 'relative',
+    zIndex: 101,
+  },
+  languageDropdownButton: {
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 8,
     backgroundColor: '#495057',
-    borderRadius: 6,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#6c757d',
   },
-  langButtonActive: {
-    backgroundColor: '#d4af37',
-  },
-  langButtonText: {
-    color: '#fff',
+  languageDropdownButtonText: {
+    color: '#d4af37',
     fontWeight: 'bold',
     fontSize: 12,
+  },
+  languageDropdownMenu: {
+    position: 'absolute',
+    top: 42,
+    left: 0,
+    backgroundColor: '#16213e',
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#d4af37',
+    overflow: 'hidden',
+    minWidth: 180,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  languageMenuItem: {
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#495057',
+  },
+  languageMenuItemActive: {
+    backgroundColor: 'rgba(212, 175, 55, 0.2)',
+  },
+  languageMenuItemText: {
+    color: '#fff',
+    fontWeight: '500',
+    fontSize: 13,
+  },
+  languageMenuDivider: {
+    height: 1,
+    backgroundColor: '#495057',
+    marginVertical: 8,
+  },
+  languageMenuItemSuggest: {
+    paddingHorizontal: 15,
+    paddingVertical: 12,
+    backgroundColor: 'rgba(46, 204, 113, 0.1)',
+  },
+  languageMenuItemSuggestText: {
+    color: '#2ecc71',
+    fontWeight: '600',
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  suggestLanguageModalContent: {
+    backgroundColor: '#1a3a3a',
+    borderColor: '#2ecc71',
+    minWidth: 300,
+  },
+  suggestLanguageEmoji: {
+    fontSize: 48,
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  suggestLanguageTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#2ecc71',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  suggestLanguageSubtitle: {
+    fontSize: 13,
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  suggestLanguageInput: {
+    backgroundColor: '#16213e',
+    color: '#fff',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 15,
+    fontSize: 15,
+    borderWidth: 1,
+    borderColor: '#495057',
+  },
+  suggestLanguageButtonContainer: {
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'center',
+  },
+  suggestLanguageCancelButton: {
+    backgroundColor: '#495057',
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 8,
+    minWidth: 100,
+  },
+  suggestLanguageCancelButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    textAlign: 'center',
+    fontSize: 14,
+  },
+  suggestLanguageSubmitButton: {
+    backgroundColor: '#2ecc71',
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 8,
+    minWidth: 100,
+  },
+  suggestLanguageSubmitButtonDisabled: {
+    backgroundColor: '#6c757d',
+    opacity: 0.5,
+  },
+  suggestLanguageSubmitButtonText: {
+    color: '#1a1a2e',
+    fontWeight: 'bold',
+    textAlign: 'center',
+    fontSize: 14,
+  },
+  alertModalError: {
+    backgroundColor: '#3a1a1a',
+    borderColor: '#e74c3c',
+    minWidth: 280,
+  },
+  alertModalSuccess: {
+    backgroundColor: '#1a3a1a',
+    borderColor: '#2ecc71',
+    minWidth: 280,
+  },
+  alertEmoji: {
+    fontSize: 40,
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  alertTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  alertTitleError: {
+    color: '#e74c3c',
+  },
+  alertTitleSuccess: {
+    color: '#2ecc71',
+  },
+  alertText: {
+    fontSize: 14,
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 15,
+    lineHeight: 20,
+  },
+  alertButton: {
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 8,
+  },
+  alertButtonError: {
+    backgroundColor: '#e74c3c',
+  },
+  alertButtonSuccess: {
+    backgroundColor: '#2ecc71',
+  },
+  alertButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    textAlign: 'center',
+    fontSize: 14,
   },
   loadingText: {
     color: '#d4af37',

@@ -1,0 +1,45 @@
+{
+  "game": {
+    "title": "LUCK36",
+    "selectNumbers": "选择 1-5 个数字:",
+    "wagerAmount": "赌注金额:",
+    "draw": "🎲 抽取",
+    "balance": "余额: {{amount}} LUCK",
+    "selected": "已选择: {{numbers}}",
+    "minWager": "最低赌注为 10 LUCK",
+    "maxWager": "最多只能选择 5 个数字",
+    "insufficientBalance": "余额不足",
+    "selectNumbers_error": "请至少选择 1 个数字",
+    "createTestUser": "创建新测试用户",
+    "initializing": "初始化中...",
+    "lastResult": "最后游戏结果:",
+    "winning": "中奖号码: {{numbers}}",
+    "matched": "匹配: {{count}}",
+    "win": "✅ 获胜: +{{payout}} LUCK",
+    "loss": "❌ 失败: -{{amount}} LUCK",
+    "tie": "➖ 平局: 0 LUCK"
+  },
+  "auth": {
+    "success": "成功",
+    "error": "错误",
+    "testUserCreated": "测试用户已创建，获得 {{amount}} 个 LUCK 令牌!"
+  },
+  "settings": {
+    "language": "语言",
+    "english": "English",
+    "vietnamese": "Tiếng Việt"
+  },
+  "store": {
+    "title": "🛍️ 令牌商店",
+    "buyNow": "立即购买",
+    "tokens": "LUCK 令牌",
+    "bestValue": "最佳价值",
+    "disclaimer": "💡 LUCK 令牌没有现金价值。只能在游戏内使用。",
+    "restorePurchases": "恢复购买",
+    "noValue": "这些是仅用于游戏的虚拟令牌。"
+  },
+  "alerts": {
+    "settingsSaved": "设置已保存",
+    "languageChanged": "语言已更改为 {{language}}! 🌍"
+  }
+}

@@ -1,6 +1,6 @@
 {
   "game": {
-    "title": "🎮 LUCK36 Game",
+    "title": "LUCK36",
     "selectNumbers": "Select 1-5 Numbers:",
     "wagerAmount": "Wager Amount:",
     "draw": "🎲 DRAW",
@@ -28,5 +28,18 @@
     "language": "Language",
     "english": "English",
     "vietnamese": "Tiếng Việt"
+  },
+  "store": {
+    "title": "🛍️ Token Store",
+    "buyNow": "BUY NOW",
+    "tokens": "LUCK Tokens",
+    "bestValue": "BEST VALUE",
+    "disclaimer": "💡 LUCK tokens have no cash value. They can only be used in-game.",
+    "restorePurchases": "Restore Purchases",
+    "noValue": "These are virtual tokens for gaming only."
+  },
+  "alerts": {
+    "settingsSaved": "Settings Saved",
+    "languageChanged": "Language changed to {{language}}! 🌍"
   }
 }
