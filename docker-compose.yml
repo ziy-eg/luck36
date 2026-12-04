@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: luck36-postgres
+    environment:
+      POSTGRES_DB: luck36
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./backend/src/db/migrations/001-init-system.sql:/docker-entrypoint-initdb.d/02-init-system.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - luck36-network
+
+  # Backend API
+  backend:
+    build: ./backend
+    container_name: luck36-backend
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/luck36
+      PORT: 3000
+      JWT_SECRET: dev-secret-key-change-in-production
+      CORS_ORIGIN: "http://localhost:19000,http://localhost:3000,http://localhost:8081"
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend/src:/app/src
+      - /app/node_modules
+    networks:
+      - luck36-network
+    command: npm run dev
+
+  # Optional: pgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: luck36-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@luck36.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - luck36-network
+
+volumes:
+  postgres_data:
+
+networks:
+  luck36-network:
+    driver: bridge

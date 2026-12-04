@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "LUCK36",
+    "slug": "luck36",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1a1a2e"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTabletMode": true,
+      "supportsArrowKeyNavigation": true,
+      "requireFullScreen": true,
+      "infoPlist": {
+        "NSUserTrackingUsageDescription": "LUCK36 uses your data only for personalized gameplay experience and to serve age-appropriate ads.",
+        "NSCameraUsageDescription": "LUCK36 may use camera for future features",
+        "NSPhotoLibraryUsageDescription": "LUCK36 may use photo library for future features"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1a1a2e"
+      },
+      "minSdkVersion": 24,
+      "targetSdkVersion": 34
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-haptics"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "luck36"
+      }
+    },
+    "owner": "luck36team",
+    "runtimeVersion": "1.0.0"
+  }
+}
