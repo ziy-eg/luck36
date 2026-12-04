@@ -31,28 +31,21 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Error handling middleware
-app.use((err: any, req: Request, res: Response) => {
-  console.error('Error:', err);
-  res.status(err.status || 500).json({
-    code: err.code || 'INTERNAL_ERROR',
-    message: err.message || 'An internal error occurred',
-    details: process.env.NODE_ENV === 'development' ? err.stack : undefined,
-  });
-});
-
 // Health check endpoint
 app.get('/api/health', (req: Request, res: Response) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// API Routes (to be implemented)
+// Import routes
+import gameRoutes from './api/game';
+import initRoutes from './api/init';
+
+// API Routes
+app.use('/api/init', initRoutes);
+app.use('/api/game', gameRoutes);
+
 app.use('/api/auth', (req: Request, res: Response) => {
   res.status(501).json({ message: 'Auth routes not implemented' });
-});
-
-app.use('/api/game', (req: Request, res: Response) => {
-  res.status(501).json({ message: 'Game routes not implemented' });
 });
 
 app.use('/api/tokenomics', (req: Request, res: Response) => {
@@ -76,6 +69,16 @@ app.use((req: Request, res: Response) => {
   res.status(404).json({
     code: 'NOT_FOUND',
     message: `Endpoint not found: ${req.method} ${req.path}`,
+  });
+});
+
+// Error handling middleware (must be last)
+app.use((err: any, req: Request, res: Response, next: any) => {
+  console.error('Error:', err);
+  res.status(err.status || 500).json({
+    code: err.code || 'INTERNAL_ERROR',
+    message: err.message || 'An internal error occurred',
+    details: process.env.NODE_ENV === 'development' ? err.stack : undefined,
   });
 });
 

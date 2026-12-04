@@ -12,7 +12,7 @@ class DatabaseConnection {
     this.pool = pool;
   }
 
-  async query<T = any>(text: string, values?: any[]): Promise<QueryResult<T>> {
+  async query<T = any>(text: string, values?: any[]): Promise<QueryResult<any>> {
     return this.pool.query(text, values);
   }
 
