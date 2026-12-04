@@ -5,7 +5,7 @@ export interface GamePlayRequest {
   selectedNumbers: number[];
   wagerAmount: number;
   gameMode: 'classic' | 'quick';
-  paymentMethod: 'tokens' | 'drawpass';
+  paymentMethod: 'tokens' | 'passes' | 'drawpass';
 }
 
 export interface GamePlayResult {
@@ -47,22 +47,32 @@ class GameService {
   /**
    * Calculate payout based on matches
    * Classic 36 odds:
-   * - 1 match: 2x wager
-   * - 2 matches: 5x wager
-   * - 3 matches: 20x wager
-   * - 4 matches: 100x wager
-   * - 5 matches: 500x wager
+   * - 0 matches: 0x (loss)
+   * - 1 match: 1x wager (break-even)
+   * - 2 matches: 100x wager
+   * - 3 matches: 400x wager
+   * - 4 matches: 2000x wager
+   * - 5 matches: 10000x wager
+   * Draw passes get 2.5x bonus on top (up to 25000x for 5 matches)
    */
-  private calculatePayout(matchedCount: number, wagerAmount: number): number {
+  private calculatePayout(matchedCount: number, wagerAmount: number, isDrawPass: boolean = false): number {
     const multipliers: { [key: number]: number } = {
-      1: 2,
-      2: 5,
-      3: 20,
-      4: 100,
-      5: 500,
+      0: 0,
+      1: 1,
+      2: 100,
+      3: 400,
+      4: 2000,
+      5: 10000,
     };
 
-    return multipliers[matchedCount] ? multipliers[matchedCount] * wagerAmount : 0;
+    let basePayout = multipliers[matchedCount] ? multipliers[matchedCount] * wagerAmount : 0;
+
+    // Draw pass bonus: 2.5x multiplier for extra rewards
+    if (isDrawPass && basePayout > 0) {
+      basePayout = Math.floor(basePayout * 2.5);
+    }
+
+    return basePayout;
   }
 
   /**
@@ -70,8 +80,8 @@ class GameService {
    */
   private determineResult(matchedCount: number): 'win' | 'loss' | 'tie' {
     if (matchedCount === 0) return 'loss';
-    if (matchedCount === 1) return 'tie'; // Break-even
-    return 'win';
+    if (matchedCount === 1) return 'tie'; // Break-even (payout = wager)
+    return 'win'; // 2+ matches
   }
 
   /**
@@ -92,12 +102,15 @@ class GameService {
       throw new Error('Must select 1-5 numbers');
     }
 
-    if (request.wagerAmount < 10) {
-      throw new Error('Minimum wager is 10 LUCK');
-    }
+    // Only validate wager amount for token payments
+    if (request.paymentMethod !== 'passes' && request.paymentMethod !== 'drawpass') {
+      if (request.wagerAmount < 10) {
+        throw new Error('Minimum wager is 10 LUCK');
+      }
 
-    if (request.wagerAmount > 1000000) {
-      throw new Error('Maximum wager is 1,000,000 LUCK');
+      if (request.wagerAmount > 1000000) {
+        throw new Error('Maximum wager is 1,000,000 LUCK');
+      }
     }
 
     // Generate winning numbers
@@ -110,20 +123,32 @@ class GameService {
     );
     const matchedCount = matchedNumbers.length;
 
-    // Calculate payout
-    const payout = this.calculatePayout(matchedCount, request.wagerAmount);
+    // Calculate payout (with bonus for draw passes)
+    const isDrawPass = request.paymentMethod === 'passes' || request.paymentMethod === 'drawpass';
+    const payout = this.calculatePayout(matchedCount, request.wagerAmount, isDrawPass);
 
     // Determine result
     const result = this.determineResult(matchedCount);
 
-    // Calculate new balance (payout - wager for loss, payout for win, wager - wager for tie)
+    // Calculate new balance based on payment method and result
     let balanceChange = 0;
-    if (result === 'loss') {
-      balanceChange = -request.wagerAmount; // Lose the wager
-    } else if (result === 'tie') {
-      balanceChange = 0; // Break even (payout = wager)
+
+    if (request.paymentMethod === 'passes' || request.paymentMethod === 'drawpass') {
+      // Draw pass payment: only credit payout on win, no deduction on loss
+      if (result === 'win') {
+        balanceChange = payout; // Win = payout in LUCK tokens
+      } else {
+        balanceChange = 0; // Loss or tie = no token change (pass already spent)
+      }
     } else {
-      balanceChange = payout - request.wagerAmount; // Win = payout - wager
+      // Token payment: standard logic
+      if (result === 'loss') {
+        balanceChange = -request.wagerAmount; // Lose the wager
+      } else if (result === 'tie') {
+        balanceChange = 0; // Break even (payout = wager)
+      } else {
+        balanceChange = payout - request.wagerAmount; // Win = payout - wager
+      }
     }
 
     // Create round ID

@@ -39,10 +39,14 @@ app.get('/api/health', (req: Request, res: Response) => {
 // Import routes
 import gameRoutes from './api/game';
 import initRoutes from './api/init';
+import leaderboardRoutes from './api/leaderboard';
+import challengesRoutes from './api/challenges';
 
 // API Routes
 app.use('/api/init', initRoutes);
 app.use('/api/game', gameRoutes);
+app.use('/api/leaderboard', leaderboardRoutes);
+app.use('/api/challenges', challengesRoutes);
 
 app.use('/api/auth', (req: Request, res: Response) => {
   res.status(501).json({ message: 'Auth routes not implemented' });

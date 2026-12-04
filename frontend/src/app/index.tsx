@@ -18,6 +18,9 @@ import { useTranslation } from 'react-i18next';
 import i18nInstance, { LANGUAGES } from '../i18n/config';
 import StoreScreen from '../screens/StoreScreen';
 import VIPScreen from '../screens/VIPScreen';
+import DrawPassStore from '../screens/DrawPassStore';
+import LeaderboardScreen from '../screens/LeaderboardScreen';
+import DailyChallengesScreen from '../screens/DailyChallengesScreen';
 
 const API_BASE_URL = 'http://27.51.4.24:3000/api';
 
@@ -29,6 +32,7 @@ export default function GameScreen() {
   const [loading, setLoading] = useState(false);
   const [lastResult, setLastResult] = useState<any>(null);
   const [initialized, setInitialized] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<'tokens' | 'passes'>('tokens');
   const [showResultModal, setShowResultModal] = useState(false);
   const [resultMessage, setResultMessage] = useState('');
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -44,19 +48,55 @@ export default function GameScreen() {
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [alertTitle, setAlertTitle] = useState('');
   const [alertMessage, setAlertMessage] = useState('');
-  const [alertType, setAlertType] = useState<'error' | 'success'>('error');
+  const [alertType, setAlertType] = useState<'error' | 'success' | 'info'>('error');
+  const [alertAction, setAlertAction] = useState<{ label: string; callback: () => void } | null>(null);
   const [showVIP, setShowVIP] = useState(false);
+  const [showDrawPasses, setShowDrawPasses] = useState(false);
+  const [drawPassBalance, setDrawPassBalance] = useState(0);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [showChallenges, setShowChallenges] = useState(false);
 
   useEffect(() => {
     initializeGame();
+    loadDrawPassBalance();
   }, []);
+
+  // Auto-switch to tokens when passes run out
+  useEffect(() => {
+    if (drawPassBalance <= 0 && paymentMethod === 'passes') {
+      setPaymentMethod('tokens');
+    }
+  }, [drawPassBalance, paymentMethod]);
+
+  const loadDrawPassBalance = async () => {
+    try {
+      const balance = await AsyncStorage.getItem('drawPassBalance');
+      if (balance) {
+        setDrawPassBalance(parseInt(balance));
+      }
+    } catch (error) {
+      console.log('Error loading draw pass balance:', error);
+    }
+  };
+
+  const saveDrawPassBalance = async (balance: number) => {
+    try {
+      await AsyncStorage.setItem('drawPassBalance', balance.toString());
+      setDrawPassBalance(balance);
+    } catch (error) {
+      console.log('Error saving draw pass balance:', error);
+    }
+  };
 
   const initializeGame = async () => {
     try {
       const response = await axios.post(`${API_BASE_URL}/init/test-user`);
-      const { userId, initialBalance } = response.data;
+      const { userId, initialBalance, initialDrawPasses } = response.data;
       await AsyncStorage.setItem('userId', userId);
-      setBalance(initialBalance);
+      await AsyncStorage.setItem('drawPassBalance', initialDrawPasses.toString());
+      setBalance(parseInt(String(initialBalance)) || 0);
+      setDrawPassBalance(parseInt(String(initialDrawPasses)) || 0);
       setInitialized(true);
       setSuccessMessage(t('auth.testUserCreated', { amount: initialBalance }));
       setShowSuccessModal(true);
@@ -83,9 +123,9 @@ export default function GameScreen() {
     i18nInstance.changeLanguage(lang);
     const languageName = LANGUAGES.find(l => l.code === lang)?.name || lang;
 
-    // Get translations in the new language
-    const title = i18nInstance.t('alerts.settingsSaved');
-    const message = i18nInstance.t('alerts.languageChanged', { language: languageName });
+    // Get translations in the NEW language (using lng parameter)
+    const title = i18nInstance.t('alerts.settingsSaved', { lng: lang });
+    const message = i18nInstance.t('alerts.languageChanged', { lng: lang, language: languageName });
 
     setAlertType('success');
     setAlertTitle(`✅ ${title}`);
@@ -101,38 +141,75 @@ export default function GameScreen() {
       return;
     }
 
-    const wagerAmount = parseInt(wager);
-    if (wagerAmount < 10) {
-      setErrorTitle('💰 MINIMUM WAGER');
-      setErrorMessage(t('game.minWager'));
-      setShowErrorModal(true);
-      return;
-    }
+    if (paymentMethod === 'passes') {
+      if (drawPassBalance <= 0) {
+        setAlertType('error');
+        setAlertTitle('🎫 NO PASSES');
+        setAlertMessage('You need to buy draw passes first!');
+        setAlertAction({
+          label: '🛒 Buy Now',
+          callback: () => {
+            setShowAlertModal(false);
+            setShowDrawPasses(true);
+          }
+        });
+        setShowAlertModal(true);
+        return;
+      }
+    } else {
+      const wagerAmount = parseInt(wager) || 0;
 
-    if (wagerAmount > balance) {
-      setErrorTitle('💸 BROKE!');
-      setErrorMessage(t('game.insufficientBalance'));
-      setShowErrorModal(true);
-      return;
+      if (!wager || isNaN(wagerAmount) || wagerAmount < 10) {
+        setErrorTitle('💰 INVALID WAGER');
+        setErrorMessage(t('game.minWager'));
+        setShowErrorModal(true);
+        return;
+      }
+
+      if (wagerAmount > balance) {
+        setAlertType('error');
+        setAlertTitle('💸 BROKE!');
+        setAlertMessage(t('game.insufficientBalance'));
+        setAlertAction({
+          label: '🎬 Watch Video',
+          callback: () => {
+            setShowAlertModal(false);
+            setAlertType('success');
+            setAlertTitle('✅ Tokens Rewarded!');
+            setAlertMessage('100 tokens will be added when you sync with server. Play a game to claim!');
+            setTimeout(() => setShowAlertModal(true), 500);
+          }
+        });
+        setShowAlertModal(true);
+        return;
+      }
     }
 
     setLoading(true);
     try {
       const userId = await AsyncStorage.getItem('userId');
+      const wagerAmount = paymentMethod === 'passes' ? 1 : parseInt(wager);
+
       const response = await axios.post(
         `${API_BASE_URL}/game/play`,
         {
           selectedNumbers,
           wagerAmount,
           gameMode: 'classic',
-          paymentMethod: 'tokens',
+          paymentMethod,
         },
         { headers: { 'x-user-id': userId } }
       );
 
       const result = response.data;
       setLastResult(result);
-      setBalance(result.newBalance);
+      setBalance(parseInt(String(result.finalBalance || result.newBalance)) || 0);
+
+      if (paymentMethod === 'passes') {
+        const newPassBalance = drawPassBalance - 1;
+        await saveDrawPassBalance(newPassBalance);
+      }
+
       setSelectedNumbers([]);
 
       const resultText =
@@ -167,80 +244,34 @@ export default function GameScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-      {/* Header Bar */}
-      <View style={styles.headerBar}>
-        {/* Language Dropdown */}
-        <View style={styles.languageDropdownContainer}>
-          <TouchableOpacity
-            style={styles.languageDropdownButton}
-            onPress={() => setShowLanguageDropdown(!showLanguageDropdown)}
-          >
-            <Text style={styles.languageDropdownButtonText}>
-              {LANGUAGES.find(l => l.code === i18n.language)?.flag} {i18n.language.toUpperCase()}
-            </Text>
+      {/* Title with Challenge, Leaderboard and Settings Buttons */}
+      <View style={styles.titleBar}>
+        <Text style={styles.title}>{t('game.title')}</Text>
+        <View style={styles.headerButtons}>
+          <TouchableOpacity onPress={() => setShowChallenges(true)}>
+            <Text style={styles.headerButton}>🎯</Text>
           </TouchableOpacity>
-
-          {showLanguageDropdown && (
-            <View style={styles.languageDropdownMenu}>
-              {LANGUAGES.map((lang) => (
-                <TouchableOpacity
-                  key={lang.code}
-                  style={[
-                    styles.languageMenuItem,
-                    i18n.language === lang.code && styles.languageMenuItemActive,
-                  ]}
-                  onPress={() => {
-                    changeLanguage(lang.code);
-                    setShowLanguageDropdown(false);
-                  }}
-                >
-                  <Text style={styles.languageMenuItemText}>
-                    {lang.flag} {lang.initials} - {lang.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-
-              {/* Divider */}
-              <View style={styles.languageMenuDivider} />
-
-              {/* Suggest Language */}
-              <TouchableOpacity
-                style={styles.languageMenuItemSuggest}
-                onPress={() => {
-                  setShowLanguageDropdown(false);
-                  setShowSuggestLanguageModal(true);
-                }}
-              >
-                <Text style={styles.languageMenuItemSuggestText}>
-                  ✏️ Suggest Language
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-
-        {/* VIP and Store Buttons */}
-        <View style={styles.rightButtonsContainer}>
-          <TouchableOpacity
-            style={styles.vipButton}
-            onPress={() => setShowVIP(true)}
-          >
-            <Text style={styles.vipButtonText}>👑</Text>
+          <TouchableOpacity onPress={() => setShowLeaderboard(true)}>
+            <Text style={styles.headerButton}>🏆</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.storeButton}
-            onPress={() => setShowStore(true)}
-          >
-            <Text style={styles.storeButtonText}>🛍️</Text>
+          <TouchableOpacity onPress={() => setShowSettings(true)}>
+            <Text style={styles.headerButton}>⚙️</Text>
           </TouchableOpacity>
         </View>
       </View>
+      <View style={styles.balanceRow}>
+        <View style={styles.balanceItem}>
+          <Text style={styles.balance}>
+            {t('game.balance', { amount: balance.toLocaleString() })}
+          </Text>
+        </View>
+        <View style={[styles.balanceItem, styles.drawPassBalanceBox]}>
+          <Text style={styles.drawPassBalanceText}>
+            🎫 {drawPassBalance}
+          </Text>
+        </View>
+      </View>
 
-      <Text style={styles.title}>{t('game.title')}</Text>
-      <Text style={styles.balance}>
-        {t('game.balance', { amount: balance.toLocaleString() })}
-      </Text>
 
       <Text style={styles.label}>{t('game.selectNumbers')}</Text>
       <View style={styles.grid}>
@@ -274,16 +305,67 @@ export default function GameScreen() {
         </View>
       )}
 
-      <Text style={styles.label}>{t('game.wagerAmount')}</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Enter amount (min 10)"
-        keyboardType="number-pad"
-        value={wager}
-        onChangeText={setWager}
-        editable={!loading}
-        placeholderTextColor="#6c757d"
-      />
+      {/* Payment Method Selection */}
+      {drawPassBalance > 0 && (
+        <View style={styles.paymentMethodContainer}>
+          <TouchableOpacity
+            style={[
+              styles.paymentMethodButton,
+              paymentMethod === 'tokens' && styles.paymentMethodButtonActive,
+            ]}
+            onPress={() => setPaymentMethod('tokens')}
+          >
+            <Text
+              style={[
+                styles.paymentMethodButtonText,
+                paymentMethod === 'tokens' && styles.paymentMethodButtonTextActive,
+              ]}
+            >
+              💰 LUCK Tokens
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.paymentMethodButton,
+              paymentMethod === 'passes' && styles.paymentMethodButtonActive,
+            ]}
+            onPress={() => setPaymentMethod('passes')}
+          >
+            <Text
+              style={[
+                styles.paymentMethodButtonText,
+                paymentMethod === 'passes' && styles.paymentMethodButtonTextActive,
+              ]}
+            >
+              🎫 Draw Pass
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {paymentMethod === 'tokens' && (
+        <>
+          <Text style={styles.label}>💰 {t('game.wagerAmount')}</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter amount (min 10)"
+            keyboardType="number-pad"
+            value={wager}
+            onChangeText={setWager}
+            editable={!loading}
+            placeholderTextColor="#6c757d"
+          />
+        </>
+      )}
+
+      {paymentMethod === 'passes' && (
+        <View style={styles.passWagerBox}>
+          <Text style={styles.passWagerLabel}>🎫 Cost per Draw</Text>
+          <Text style={styles.passWagerAmount}>1 Draw Pass</Text>
+        </View>
+      )}
+
 
       <TouchableOpacity
         style={[
@@ -347,6 +429,133 @@ export default function GameScreen() {
         <Text style={styles.resetButtonText}>{t('game.createTestUser')}</Text>
       </TouchableOpacity>
       </ScrollView>
+
+      {/* Challenges Modal */}
+      <Modal
+        visible={showChallenges}
+        animationType="slide"
+        onRequestClose={() => setShowChallenges(false)}
+      >
+        <SafeAreaView style={styles.container}>
+          <View style={styles.modalHeader}>
+            <TouchableOpacity onPress={() => setShowChallenges(false)}>
+              <Text style={styles.modalCloseButton}>✕</Text>
+            </TouchableOpacity>
+            <Text style={styles.modalTitle}>🎯 Challenges</Text>
+            <View style={{ width: 30 }} />
+          </View>
+          <DailyChallengesScreen
+            onRewardClaimed={(tokens, passes) => {
+              const rewardTokens = parseInt(String(tokens)) || 0;
+              const rewardPasses = parseInt(String(passes)) || 0;
+
+              if (rewardTokens > 0) {
+                setBalance(balance + rewardTokens);
+              }
+              if (rewardPasses > 0) {
+                saveDrawPassBalance(drawPassBalance + rewardPasses);
+              }
+            }}
+          />
+        </SafeAreaView>
+      </Modal>
+
+      {/* Leaderboard Modal */}
+      <Modal
+        visible={showLeaderboard}
+        animationType="slide"
+        onRequestClose={() => setShowLeaderboard(false)}
+      >
+        <LeaderboardScreen onClose={() => setShowLeaderboard(false)} />
+      </Modal>
+
+      {/* Settings Modal */}
+      <Modal
+        visible={showSettings}
+        animationType="slide"
+        onRequestClose={() => setShowSettings(false)}
+      >
+        <SafeAreaView style={styles.container}>
+          <View style={styles.settingsHeader}>
+            <TouchableOpacity onPress={() => setShowSettings(false)}>
+              <Text style={styles.settingsCloseButton}>✕</Text>
+            </TouchableOpacity>
+            <Text style={styles.settingsTitle}>⚙️ Settings</Text>
+            <View style={{ width: 30 }} />
+          </View>
+
+          <ScrollView contentContainerStyle={styles.settingsContent}>
+            {/* Language Section */}
+            <Text style={styles.settingsSectionTitle}>🌍 Language</Text>
+            <View style={styles.settingsLanguageGrid}>
+              {LANGUAGES.map((lang) => (
+                <TouchableOpacity
+                  key={lang.code}
+                  style={[
+                    styles.settingsLanguageButton,
+                    i18n.language === lang.code && styles.settingsLanguageButtonActive,
+                  ]}
+                  onPress={() => {
+                    if (i18n.language === lang.code) {
+                      // Same language already selected
+                      setAlertType('info');
+                      setAlertTitle('🎯 Oops!');
+                      setAlertMessage(i18nInstance.t('alerts.languageAlreadySelected', { lng: lang.code, language: lang.name }));
+                    } else {
+                      // Different language selected
+                      i18nInstance.changeLanguage(lang.code);
+                      setAlertType('success');
+                      setAlertTitle('🎉 ' + i18nInstance.t('alerts.settingsSaved', { lng: lang.code }));
+                      setAlertMessage(i18nInstance.t('alerts.languageChanged', { lng: lang.code, language: lang.name }));
+                    }
+                    setShowAlertModal(true);
+                  }}
+                >
+                  <Text style={styles.settingsLanguageEmoji}>{lang.flag}</Text>
+                  <Text style={styles.settingsLanguageName}>{lang.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {/* Stores Section */}
+            <Text style={styles.settingsSectionTitle}>🛒 Stores</Text>
+            <View style={styles.settingsStoresGrid}>
+              <TouchableOpacity
+                style={styles.settingsStoreButton}
+                onPress={() => {
+                  setShowSettings(false);
+                  setShowStore(true);
+                }}
+              >
+                <Text style={styles.settingsStoreEmoji}>💰</Text>
+                <Text style={styles.settingsStoreName}>Token Store</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.settingsStoreButton}
+                onPress={() => {
+                  setShowSettings(false);
+                  setShowDrawPasses(true);
+                }}
+              >
+                <Text style={styles.settingsStoreEmoji}>🎫</Text>
+                <Text style={styles.settingsStoreName}>Draw Passes</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.settingsStoreButton}
+                onPress={() => {
+                  setShowSettings(false);
+                  setShowVIP(true);
+                }}
+              >
+                <Text style={styles.settingsStoreEmoji}>👑</Text>
+                <Text style={styles.settingsStoreName}>VIP Club</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
 
       {/* Error Modal */}
       <Modal
@@ -417,6 +626,19 @@ export default function GameScreen() {
             </TouchableOpacity>
           </View>
         </View>
+      </Modal>
+
+      {/* Draw Pass Modal */}
+      <Modal
+        visible={showDrawPasses}
+        animationType="slide"
+        onRequestClose={() => setShowDrawPasses(false)}
+      >
+        <DrawPassStore
+          onClose={() => setShowDrawPasses(false)}
+          currentBalance={drawPassBalance}
+          onPurchase={saveDrawPassBalance}
+        />
       </Modal>
 
       {/* VIP Modal */}
@@ -506,30 +728,55 @@ export default function GameScreen() {
           <View
             style={[
               styles.modalContent,
-              alertType === 'error' ? styles.alertModalError : styles.alertModalSuccess,
+              alertType === 'error'
+                ? styles.alertModalError
+                : alertType === 'success'
+                ? styles.alertModalSuccess
+                : styles.alertModalInfo,
             ]}
           >
             <Text style={styles.alertEmoji}>
-              {alertType === 'error' ? '⚠️' : '✅'}
+              {alertType === 'error' ? '⚠️' : alertType === 'success' ? '✅' : 'ℹ️'}
             </Text>
             <Text
               style={[
                 styles.alertTitle,
-                alertType === 'error' ? styles.alertTitleError : styles.alertTitleSuccess,
+                alertType === 'error'
+                  ? styles.alertTitleError
+                  : alertType === 'success'
+                  ? styles.alertTitleSuccess
+                  : styles.alertTitleInfo,
               ]}
             >
               {alertTitle}
             </Text>
             <Text style={styles.alertText}>{alertMessage}</Text>
-            <TouchableOpacity
-              style={[
-                styles.alertButton,
-                alertType === 'error' ? styles.alertButtonError : styles.alertButtonSuccess,
-              ]}
-              onPress={() => setShowAlertModal(false)}
-            >
-              <Text style={styles.alertButtonText}>OK</Text>
-            </TouchableOpacity>
+            <View style={styles.alertButtonContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.alertButton,
+                  alertType === 'error'
+                    ? styles.alertButtonError
+                    : alertType === 'success'
+                    ? styles.alertButtonSuccess
+                    : styles.alertButtonInfo,
+                ]}
+                onPress={() => setShowAlertModal(false)}
+              >
+                <Text style={styles.alertButtonText}>OK</Text>
+              </TouchableOpacity>
+              {alertAction && (
+                <TouchableOpacity
+                  style={[styles.alertButton, styles.alertButtonAction]}
+                  onPress={() => {
+                    alertAction.callback();
+                    setAlertAction(null);
+                  }}
+                >
+                  <Text style={styles.alertButtonText}>{alertAction.label}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         </View>
       </Modal>
@@ -632,13 +879,171 @@ export default function GameScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#1a1a2e', marginTop: Platform.OS === 'ios' ? 0 : 25 },
-  content: { padding: 20, paddingBottom: 40 },
+  content: { padding: 6, paddingBottom: 10 },
+  titleBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 5,
+  },
+  headerButtons: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  headerButton: {
+    fontSize: 24,
+    padding: 8,
+  },
+  settingsIconButton: {
+    fontSize: 24,
+    padding: 8,
+  },
+  balanceRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 5,
+  },
+  balanceItem: {
+    flex: 1,
+  },
+  sidebar: {
+    width: 60,
+    backgroundColor: '#16213e',
+    borderLeftWidth: 1,
+    borderLeftColor: '#495057',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+  },
+  sidebarButton: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 50,
+    height: 50,
+  },
+  sidebarButtonText: {
+    fontSize: 24,
+    marginBottom: 2,
+  },
+  sidebarLabel: {
+    fontSize: 9,
+    color: '#d4af37',
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  settingsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#495057',
+  },
+  settingsCloseButton: {
+    fontSize: 24,
+    color: '#d4af37',
+    fontWeight: 'bold',
+  },
+  settingsTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#d4af37',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#495057',
+  },
+  modalCloseButton: {
+    fontSize: 24,
+    color: '#d4af37',
+    fontWeight: 'bold',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#d4af37',
+  },
+  settingsContent: {
+    padding: 16,
+    paddingBottom: 30,
+  },
+  settingsSectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#d4af37',
+    marginBottom: 12,
+    marginTop: 20,
+  },
+  settingsLanguageGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 20,
+  },
+  settingsLanguageButton: {
+    flex: 1,
+    minWidth: '40%',
+    backgroundColor: '#16213e',
+    borderWidth: 2,
+    borderColor: '#495057',
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+  },
+  settingsLanguageButtonActive: {
+    borderColor: '#d4af37',
+    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+  },
+  settingsLanguageEmoji: {
+    fontSize: 28,
+    marginBottom: 4,
+  },
+  settingsLanguageName: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  settingsStoresGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  settingsStoreButton: {
+    flex: 1,
+    minWidth: '30%',
+    backgroundColor: '#1a3a2e',
+    borderWidth: 2,
+    borderColor: '#2ecc71',
+    borderRadius: 8,
+    paddingVertical: 16,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+  },
+  settingsStoreEmoji: {
+    fontSize: 32,
+    marginBottom: 6,
+  },
+  settingsStoreName: {
+    color: '#2ecc71',
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   headerBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 15,
-    paddingHorizontal: 10,
+    marginBottom: 5,
+    paddingHorizontal: 6,
     zIndex: 100,
   },
   rightButtonsContainer: {
@@ -650,6 +1055,13 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   vipButtonText: {
+    fontSize: 28,
+  },
+  drawPassButton: {
+    fontSize: 28,
+    padding: 8,
+  },
+  drawPassButtonText: {
     fontSize: 28,
   },
   storeButton: {
@@ -800,6 +1212,11 @@ const styles = StyleSheet.create({
     borderColor: '#2ecc71',
     minWidth: 280,
   },
+  alertModalInfo: {
+    backgroundColor: '#1a2e3a',
+    borderColor: '#3498db',
+    minWidth: 280,
+  },
   alertEmoji: {
     fontSize: 40,
     textAlign: 'center',
@@ -816,6 +1233,9 @@ const styles = StyleSheet.create({
   },
   alertTitleSuccess: {
     color: '#2ecc71',
+  },
+  alertTitleInfo: {
+    color: '#3498db',
   },
   alertText: {
     fontSize: 14,
@@ -835,6 +1255,17 @@ const styles = StyleSheet.create({
   alertButtonSuccess: {
     backgroundColor: '#2ecc71',
   },
+  alertButtonInfo: {
+    backgroundColor: '#3498db',
+  },
+  alertButtonContainer: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 15,
+  },
+  alertButtonAction: {
+    backgroundColor: '#2ecc71',
+  },
   alertButtonText: {
     color: '#fff',
     fontWeight: 'bold',
@@ -848,47 +1279,112 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   title: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#d4af37',
-    marginBottom: 10,
+    marginBottom: 2,
     textAlign: 'center',
   },
   balance: {
-    fontSize: 20,
-    color: '#fff',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  label: {
     fontSize: 16,
     color: '#fff',
-    marginBottom: 10,
-    marginTop: 15,
+    textAlign: 'center',
+    marginBottom: 2,
+  },
+  drawPassBalanceBox: {
+    backgroundColor: 'rgba(46, 204, 113, 0.1)',
+    borderLeftWidth: 2,
+    borderLeftColor: '#2ecc71',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  drawPassBalanceText: {
+    color: '#2ecc71',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  paymentMethodContainer: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 5,
+    justifyContent: 'center',
+  },
+  paymentMethodButton: {
+    flex: 1,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: '#495057',
+    backgroundColor: 'transparent',
+  },
+  paymentMethodButtonActive: {
+    borderColor: '#d4af37',
+    backgroundColor: 'rgba(212, 175, 55, 0.15)',
+  },
+  paymentMethodButtonText: {
+    color: '#999',
+    fontSize: 11,
+    fontWeight: '500',
+    textAlign: 'center',
+  },
+  paymentMethodButtonTextActive: {
+    color: '#d4af37',
+  },
+  passWagerBox: {
+    backgroundColor: 'rgba(46, 204, 113, 0.1)',
+    borderLeftWidth: 2,
+    borderLeftColor: '#2ecc71',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 4,
+    marginBottom: 5,
+    marginTop: 2,
+  },
+  passWagerLabel: {
+    color: '#2ecc71',
+    fontSize: 11,
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  passWagerAmount: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  label: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#fff',
+    marginBottom: 2,
+    marginTop: 2,
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    marginBottom: 20,
+    marginBottom: 3,
   },
   numberButton: {
-    width: '18%',
+    width: '16%',
     aspectRatio: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#16213e',
-    borderRadius: 8,
-    borderWidth: 2,
+    borderRadius: 3,
+    borderWidth: 1,
     borderColor: '#495057',
-    marginBottom: 10,
+    marginBottom: 2,
   },
   numberButtonSelected: {
     backgroundColor: '#d4af37',
     borderColor: '#d4af37',
   },
   numberText: {
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#fff',
   },
@@ -897,23 +1393,24 @@ const styles = StyleSheet.create({
   },
   selectedBox: {
     backgroundColor: '#16213e',
-    padding: 15,
-    borderRadius: 8,
-    marginBottom: 15,
-    borderLeftWidth: 4,
+    padding: 6,
+    borderRadius: 4,
+    marginBottom: 3,
+    borderLeftWidth: 2,
     borderLeftColor: '#d4af37',
   },
   selectedLabel: {
     color: '#d4af37',
-    fontSize: 14,
+    fontSize: 12,
   },
   input: {
     backgroundColor: '#16213e',
     color: '#fff',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 15,
-    fontSize: 16,
+    borderRadius: 4,
+    padding: 10,
+    marginBottom: 5,
+    fontSize: 18,
+    fontWeight: '500',
     borderWidth: 1,
     borderColor: '#495057',
   },

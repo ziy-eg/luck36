@@ -28,11 +28,29 @@ router.post('/play', async (req: Request, res: Response) => {
       });
     }
 
-    if (!wagerAmount || wagerAmount < 10) {
+    // Validate payment method
+    if (paymentMethod && paymentMethod !== 'tokens' && paymentMethod !== 'passes' && paymentMethod !== 'drawpass') {
       return res.status(400).json({
-        code: 'INVALID_WAGER',
-        message: 'wagerAmount must be at least 10'
+        code: 'INVALID_PAYMENT_METHOD',
+        message: 'Invalid payment method'
       });
+    }
+
+    // Validate wager based on payment method
+    if (paymentMethod === 'tokens' || !paymentMethod) {
+      if (!wagerAmount || wagerAmount < 10) {
+        return res.status(400).json({
+          code: 'INVALID_WAGER',
+          message: 'Wager Amount must be at least 10'
+        });
+      }
+    } else if (paymentMethod === 'passes' || paymentMethod === 'drawpass') {
+      if (!wagerAmount || wagerAmount < 1) {
+        return res.status(400).json({
+          code: 'INVALID_WAGER',
+          message: 'wagerAmount must be at least 1 for draw passes'
+        });
+      }
     }
 
     // Get current user balance
@@ -50,8 +68,8 @@ router.post('/play', async (req: Request, res: Response) => {
 
     const currentBalance = parseInt(userBalanceResult.rows[0].balance);
 
-    // Check if user has enough balance
-    if (currentBalance < wagerAmount) {
+    // Check if user has enough balance (only for token payments)
+    if (paymentMethod !== 'passes' && currentBalance < wagerAmount) {
       return res.status(400).json({
         code: 'INSUFFICIENT_BALANCE',
         message: `Insufficient balance. Current: ${currentBalance}, Required: ${wagerAmount}`
@@ -77,6 +95,16 @@ router.post('/play', async (req: Request, res: Response) => {
        RETURNING balance`,
       [newBalance, userId]
     );
+
+    // Deduct draw pass if payment method is passes
+    if (paymentMethod === 'passes' || paymentMethod === 'drawpass') {
+      await pool.query(
+        `UPDATE user_draw_passes
+         SET balance = balance - 1, updated_at = NOW()
+         WHERE user_id = $1 AND balance > 0`,
+        [userId]
+      );
+    }
 
     // Record in token ledger
     await pool.query(
@@ -104,10 +132,112 @@ router.post('/play', async (req: Request, res: Response) => {
       ]
     );
 
-    // Return result with new balance
+    // Update daily earnings for leaderboard
+    const earnings = gameResult.newBalance > 0 ? gameResult.newBalance : 0;
+    await pool.query(
+      `INSERT INTO daily_earnings (user_id, earnings_date, total_earned, games_played)
+       VALUES ($1, CURRENT_DATE, $2, 1)
+       ON CONFLICT (user_id, earnings_date)
+       DO UPDATE SET
+         total_earned = daily_earnings.total_earned + $2,
+         games_played = daily_earnings.games_played + 1,
+         updated_at = CURRENT_TIMESTAMP`,
+      [userId, earnings]
+    );
+
+    // Update daily challenge progress (non-critical, errors won't block gameplay)
+    const today = new Date().toISOString().split('T')[0];
+
+    try {
+      const isWin = gameResult.result === 'win';
+      const matchCount = gameResult.matchedNumbers?.length || 0;
+      const usedDrawPass = paymentMethod === 'passes' || paymentMethod === 'drawpass';
+
+      // Get challenge IDs
+      const challengesResult = await pool.query('SELECT id, challenge_type FROM daily_challenges');
+      const challenges: any = {};
+      challengesResult.rows.forEach((row: any) => {
+        challenges[row.challenge_type] = row.id;
+      });
+
+      // Track each challenge with separate safe queries
+
+      // win_3_games - increment progress
+      if (isWin && challenges['win_3_games']) {
+        await pool.query(
+          `INSERT INTO user_challenge_progress (user_id, challenge_id, progress_date, current_progress, completed, completed_at)
+           VALUES ($1, $2, $3, 1, FALSE, NULL)
+           ON CONFLICT (user_id, challenge_id, progress_date)
+           DO UPDATE SET current_progress = user_challenge_progress.current_progress + 1,
+                        completed = (user_challenge_progress.current_progress + 1) >= 3,
+                        completed_at = CASE WHEN (user_challenge_progress.current_progress + 1) >= 3 THEN NOW() ELSE user_challenge_progress.completed_at END,
+                        updated_at = NOW()`,
+          [userId, challenges['win_3_games'], today]
+        );
+      }
+
+      // earn_500k - add earnings
+      if (earnings > 0 && challenges['earn_500k']) {
+        await pool.query(
+          `INSERT INTO user_challenge_progress (user_id, challenge_id, progress_date, current_progress, completed, completed_at)
+           VALUES ($1, $2, $3, $4, FALSE, NULL)
+           ON CONFLICT (user_id, challenge_id, progress_date)
+           DO UPDATE SET current_progress = user_challenge_progress.current_progress + $4,
+                        completed = (user_challenge_progress.current_progress + $4) >= 500000,
+                        completed_at = CASE WHEN (user_challenge_progress.current_progress + $4) >= 500000 THEN NOW() ELSE user_challenge_progress.completed_at END,
+                        updated_at = NOW()`,
+          [userId, challenges['earn_500k'], today, earnings]
+        );
+      }
+
+      // use_draw_passes - increment
+      if (usedDrawPass && challenges['use_draw_passes']) {
+        await pool.query(
+          `INSERT INTO user_challenge_progress (user_id, challenge_id, progress_date, current_progress, completed, completed_at)
+           VALUES ($1, $2, $3, 1, FALSE, NULL)
+           ON CONFLICT (user_id, challenge_id, progress_date)
+           DO UPDATE SET current_progress = user_challenge_progress.current_progress + 1,
+                        completed = (user_challenge_progress.current_progress + 1) >= 3,
+                        completed_at = CASE WHEN (user_challenge_progress.current_progress + 1) >= 3 THEN NOW() ELSE user_challenge_progress.completed_at END,
+                        updated_at = NOW()`,
+          [userId, challenges['use_draw_passes'], today]
+        );
+      }
+
+      // match_4_numbers - instant completion
+      if (matchCount >= 4 && challenges['match_4_numbers']) {
+        await pool.query(
+          `INSERT INTO user_challenge_progress (user_id, challenge_id, progress_date, current_progress, completed, completed_at)
+           VALUES ($1, $2, $3, 1, TRUE, NOW())
+           ON CONFLICT (user_id, challenge_id, progress_date)
+           DO UPDATE SET completed = TRUE, completed_at = NOW()`,
+          [userId, challenges['match_4_numbers'], today]
+        );
+      }
+
+      // play_10_games - increment
+      if (challenges['play_10_games']) {
+        await pool.query(
+          `INSERT INTO user_challenge_progress (user_id, challenge_id, progress_date, current_progress, completed, completed_at)
+           VALUES ($1, $2, $3, 1, FALSE, NULL)
+           ON CONFLICT (user_id, challenge_id, progress_date)
+           DO UPDATE SET current_progress = user_challenge_progress.current_progress + 1,
+                        completed = (user_challenge_progress.current_progress + 1) >= 10,
+                        completed_at = CASE WHEN (user_challenge_progress.current_progress + 1) >= 10 THEN NOW() ELSE user_challenge_progress.completed_at END,
+                        updated_at = NOW()`,
+          [userId, challenges['play_10_games'], today]
+        );
+      }
+    } catch (challengeError: any) {
+      console.error('Challenge tracking error (non-critical):', challengeError.message);
+      // Silently continue - don't block gameplay
+    }
+
+    // Return result with final balance
     return res.status(200).json({
       ...gameResult,
-      newBalance: updateResult.rows[0].balance,
+      finalBalance: updateResult.rows[0].balance,
+      newBalance: gameResult.newBalance, // Keep for reference (balance change)
     });
 
   } catch (error: any) {
