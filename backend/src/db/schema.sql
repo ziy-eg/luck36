@@ -23,8 +23,8 @@ CREATE TABLE IF NOT EXISTS system_pools (
   id SERIAL PRIMARY KEY,
   treasury_total BIGINT NOT NULL DEFAULT 360000000,
   circulating_supply BIGINT NOT NULL DEFAULT 0,
-  reward_pool BIGINT NOT NULL DEFAULT 180000000,
-  store_pool BIGINT NOT NULL DEFAULT 90000000,
+  reward_pool BIGINT NOT NULL DEFAULT 90000000,
+  store_pool BIGINT NOT NULL DEFAULT 180000000,
   burned_supply BIGINT NOT NULL DEFAULT 0,
   last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT valid_supply CHECK (circulating_supply + reward_pool + store_pool + burned_supply <= treasury_total)
@@ -151,6 +151,52 @@ CREATE TABLE IF NOT EXISTS free_refills (
   UNIQUE(user_id, refill_date),
   INDEX idx_user_id (user_id),
   INDEX idx_refill_date (refill_date)
+);
+
+-- Daily challenges configuration
+CREATE TABLE IF NOT EXISTS daily_challenges (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  challenge_type VARCHAR(50) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  description TEXT,
+  objective INTEGER NOT NULL,
+  reward_tokens BIGINT DEFAULT 0,
+  reward_passes INTEGER DEFAULT 0,
+  difficulty VARCHAR(20) DEFAULT 'normal',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(challenge_type)
+);
+
+-- User daily challenge progress
+CREATE TABLE IF NOT EXISTS user_challenge_progress (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  challenge_id UUID NOT NULL REFERENCES daily_challenges(id) ON DELETE CASCADE,
+  progress_date DATE NOT NULL,
+  current_progress INTEGER NOT NULL DEFAULT 0,
+  completed BOOLEAN DEFAULT FALSE,
+  claimed BOOLEAN DEFAULT FALSE,
+  completed_at TIMESTAMP,
+  claimed_at TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, challenge_id, progress_date),
+  INDEX idx_user_id (user_id),
+  INDEX idx_progress_date (progress_date),
+  INDEX idx_completed (completed)
+);
+
+-- Daily earnings for leaderboard
+CREATE TABLE IF NOT EXISTS daily_earnings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  earnings_date DATE NOT NULL,
+  total_earned BIGINT NOT NULL DEFAULT 0,
+  games_played INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, earnings_date),
+  INDEX idx_user_id (user_id),
+  INDEX idx_earnings_date (earnings_date),
+  INDEX idx_total_earned (total_earned DESC)
 );
 
 -- Audit log

@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { pool } from '../index';
+import TokenomicsService from '../services/tokenomics';
 
 const router = Router();
 
@@ -215,13 +216,28 @@ router.post('/claim/:challengeId', async (req: Request, res: Response) => {
 
     const { reward_tokens, reward_passes } = checkResult.rows[0];
 
-    // Award tokens if applicable
+    // Check supply cap for token rewards
+    let grantedTokens = reward_tokens;
     if (reward_tokens > 0) {
-      await pool.query(
-        `UPDATE user_balances SET balance = balance + $1, updated_at = NOW()
-         WHERE user_id = $2::uuid`,
-        [reward_tokens, userId]
-      );
+      const tokenomics = new TokenomicsService(pool);
+      const { grantable, available } = await tokenomics.getGrantableAmount(reward_tokens);
+      grantedTokens = grantable;
+
+      if (!available && grantable < reward_tokens) {
+        console.warn(`Supply cap reached on challenge claim. Requested: ${reward_tokens}, Granted: ${grantable}`);
+      }
+
+      // Award capped tokens
+      if (grantedTokens > 0) {
+        await pool.query(
+          `UPDATE user_balances SET balance = balance + $1, updated_at = NOW()
+           WHERE user_id = $2::uuid`,
+          [grantedTokens, userId]
+        );
+
+        // Update circulating supply
+        await tokenomics.updateCirculatingSupply(grantedTokens);
+      }
     }
 
     // Award draw passes if applicable
@@ -242,8 +258,9 @@ router.post('/claim/:challengeId', async (req: Request, res: Response) => {
 
     return res.json({
       message: 'Reward claimed',
-      reward_tokens,
-      reward_passes
+      reward_tokens: grantedTokens,
+      reward_passes,
+      capped: grantedTokens < reward_tokens
     });
   } catch (error: any) {
     console.error('Claim reward error:', error);

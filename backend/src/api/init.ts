@@ -37,16 +37,17 @@ router.post('/test-user', async (req: Request, res: Response) => {
     );
 
     // Create draw pass balance
+    const initialDrawPasses = 3; // 3 free draw passes for new users
     await pool.query(
       `INSERT INTO user_draw_passes (user_id, balance, updated_at)
        VALUES ($1, $2, NOW())`,
-      [userId, 10] // 10 free draw passes
+      [userId, initialDrawPasses]
     );
 
     return res.status(201).json({
       userId,
       initialBalance,
-      initialDrawPasses: 10,
+      initialDrawPasses,
       message: 'Test user created. Add header "x-user-id" in future requests'
     });
 

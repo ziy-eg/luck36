@@ -39,8 +39,19 @@
     "noValue": "这些是仅用于游戏的虚拟令牌。"
   },
   "alerts": {
-    "settingsSaved": "设置已保存",
-    "languageChanged": "语言已更改为 {{language}}! 🌍"
+    "settingsSaved": "⚡ 设置已保存",
+    "languageChanged": "🚀 欢迎使用 {{language}}! 准备好玩了吗?",
+    "languageAlreadySelected": "😄 你已经是 {{language}} 高手了!"
+  },
+  "drawpasses": {
+    "title": "🎫 抽奖券商店",
+    "description": "使用抽奖券代替 LUCK 令牌来玩游戏！",
+    "passes": "抽奖券",
+    "buyNow": "立即购买",
+    "bestValue": "最佳价值",
+    "disclaimer": "💡 抽奖券只能用于玩游戏。每次游戏使用 1 张抽奖券。",
+    "balanceLabel": "当前余额:",
+    "passes_remaining": "{{count}} 张抽奖券剩余"
   },
   "purchase": {
     "confirmTitle": "确认购买",

@@ -39,8 +39,19 @@
     "noValue": "These are virtual tokens for gaming only."
   },
   "alerts": {
-    "settingsSaved": "Settings Saved",
-    "languageChanged": "Language changed to {{language}}! 🌍"
+    "settingsSaved": "⚡ Settings Saved",
+    "languageChanged": "🚀 Welcome to {{language}}! Ready to play?",
+    "languageAlreadySelected": "😄 You're already fluent in {{language}}!"
+  },
+  "drawpasses": {
+    "title": "🎫 Draw Pass Store",
+    "description": "Use Draw Passes instead of LUCK tokens to play!",
+    "passes": "Draw Passes",
+    "buyNow": "BUY NOW",
+    "bestValue": "BEST VALUE",
+    "disclaimer": "💡 Draw Passes can only be used to play games. Each play uses 1 pass.",
+    "balanceLabel": "Current Balance:",
+    "passes_remaining": "{{count}} passes remaining"
   },
   "purchase": {
     "confirmTitle": "Confirm Purchase",

@@ -39,8 +39,19 @@
     "noValue": "이것은 게임 플레이만을 위한 가상 토큰입니다."
   },
   "alerts": {
-    "settingsSaved": "설정이 저장되었습니다",
-    "languageChanged": "언어가 {{language}}로 변경되었습니다! 🌍"
+    "settingsSaved": "⚡ 설정이 저장되었습니다",
+    "languageChanged": "🚀 {{language}}에 오신 것을 환영합니다! 플레이할 준비가 되셨나요?",
+    "languageAlreadySelected": "😄 이미 {{language}}를 완벽하게 구사하고 계시네요!"
+  },
+  "drawpasses": {
+    "title": "🎫 추첨권 상점",
+    "description": "LUCK 토큰 대신 추첨권을 사용하여 플레이하세요!",
+    "passes": "추첨권",
+    "buyNow": "지금 구매",
+    "bestValue": "최고 가치",
+    "disclaimer": "💡 추첨권은 게임을 하기 위해서만 사용할 수 있습니다. 각 플레이는 1개의 추첨권을 사용합니다.",
+    "balanceLabel": "현재 잔액:",
+    "passes_remaining": "{{count}}개 추첨권 남음"
   },
   "purchase": {
     "confirmTitle": "구매 확인",

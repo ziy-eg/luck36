@@ -39,8 +39,19 @@
     "noValue": "Đây là các token ảo chỉ dành cho chơi game."
   },
   "alerts": {
-    "settingsSaved": "Cài đặt đã được lưu",
-    "languageChanged": "Ngôn ngữ đã thay đổi thành {{language}}! 🌍"
+    "settingsSaved": "⚡ Cài đặt đã được lưu",
+    "languageChanged": "🚀 Chào mừng đến {{language}}! Sẵn sàng chơi chưa?",
+    "languageAlreadySelected": "😄 Bạn đã thành thạo {{language}} rồi!"
+  },
+  "drawpasses": {
+    "title": "🎫 Cửa hàng Thẻ rút thăm",
+    "description": "Sử dụng Thẻ rút thăm thay vì token LUCK để chơi!",
+    "passes": "Thẻ rút thăm",
+    "buyNow": "MUA NGAY",
+    "bestValue": "GIỐL NHẤT",
+    "disclaimer": "💡 Thẻ rút thăm chỉ có thể được sử dụng để chơi trò chơi. Mỗi lần chơi sử dụng 1 thẻ.",
+    "balanceLabel": "Số dư hiện tại:",
+    "passes_remaining": "{{count}} thẻ còn lại"
   },
   "purchase": {
     "confirmTitle": "Xác nhận mua hàng",

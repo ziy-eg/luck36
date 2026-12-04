@@ -23,11 +23,23 @@ export default function VIPScreen({ onClose }: VIPScreenProps) {
   const [vipStatus, setVipStatus] = useState<'none' | 'monthly' | 'lifetime'>('none');
 
   const getPrice = (type: 'monthly' | 'lifetime'): string => {
-    if (type === 'monthly') {
-      return i18n.language === 'vi' ? t('vip.monthlyPriceVND') : t('vip.monthlyPrice');
-    } else {
-      return i18n.language === 'vi' ? t('vip.lifetimePriceVND') : t('vip.lifetimePrice');
-    }
+    const prices = {
+      monthly: {
+        en: '$4.99',
+        vi: '125.000 VND',
+        ko: '₩6,000',
+        zh: '¥35',
+      },
+      lifetime: {
+        en: '$29.99',
+        vi: '750.000 VND',
+        ko: '₩36,000',
+        zh: '¥210',
+      },
+    };
+
+    const lang = i18n.language as 'en' | 'vi' | 'ko' | 'zh';
+    return prices[type][lang] || prices[type]['en'];
   };
 
   const handlePurchase = (plan: 'monthly' | 'lifetime') => {

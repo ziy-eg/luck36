@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import { pool } from '../index';
 import gameService from '../services/game';
+import TokenomicsService from '../services/tokenomics';
 
 const router = Router();
 
@@ -85,8 +86,21 @@ router.post('/play', async (req: Request, res: Response) => {
       paymentMethod: paymentMethod || 'tokens',
     });
 
+    // Check supply cap before granting tokens
+    const tokenomics = new TokenomicsService(pool);
+    let grantedAmount = gameResult.newBalance;
+
+    if (gameResult.newBalance > 0) {
+      const { grantable, available } = await tokenomics.getGrantableAmount(gameResult.newBalance);
+      grantedAmount = grantable;
+
+      if (!available && grantable < gameResult.newBalance) {
+        console.warn(`Supply cap reached. Requested: ${gameResult.newBalance}, Granted: ${grantable}`);
+      }
+    }
+
     // Update balance in database (atomic transaction)
-    const newBalance = currentBalance + gameResult.newBalance;
+    const newBalance = currentBalance + grantedAmount;
 
     const updateResult = await pool.query(
       `UPDATE user_balances
@@ -95,6 +109,11 @@ router.post('/play', async (req: Request, res: Response) => {
        RETURNING balance`,
       [newBalance, userId]
     );
+
+    // Update circulating supply if tokens were granted
+    if (grantedAmount > 0) {
+      await tokenomics.updateCirculatingSupply(grantedAmount);
+    }
 
     // Deduct draw pass if payment method is passes
     if (paymentMethod === 'passes' || paymentMethod === 'drawpass') {
@@ -115,7 +134,7 @@ router.post('/play', async (req: Request, res: Response) => {
       [
         userId,
         gameResult.result.toUpperCase(),
-        gameResult.newBalance,
+        grantedAmount,
         currentBalance,
         newBalance,
         gameResult.roundId,
@@ -127,6 +146,7 @@ router.post('/play', async (req: Request, res: Response) => {
           wager: gameResult.wagerAmount,
           payout: gameResult.payout,
           multiplier: gameResult.multiplier,
+          cappedBySupply: grantedAmount < gameResult.newBalance ? true : false,
         }),
         gameResult.transactionHash,
       ]

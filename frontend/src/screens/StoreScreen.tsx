@@ -18,6 +18,8 @@ interface TokenPack {
   price: number;
   priceUSD: string;
   priceVND: string;
+  priceKRW: string;
+  priceCNY: string;
   bestValue?: boolean;
   discount?: number;
 }
@@ -29,6 +31,8 @@ const TOKEN_PACKS: TokenPack[] = [
     price: 0.99,
     priceUSD: '$0.99',
     priceVND: '25.000 VND',
+    priceKRW: '₩1,200',
+    priceCNY: '¥7',
   },
   {
     id: 'tier2',
@@ -36,6 +40,8 @@ const TOKEN_PACKS: TokenPack[] = [
     price: 4.99,
     priceUSD: '$4.99',
     priceVND: '125.000 VND',
+    priceKRW: '₩6,000',
+    priceCNY: '¥35',
     discount: 1,
   },
   {
@@ -44,6 +50,8 @@ const TOKEN_PACKS: TokenPack[] = [
     price: 9.99,
     priceUSD: '$9.99',
     priceVND: '250.000 VND',
+    priceKRW: '₩12,000',
+    priceCNY: '¥70',
     bestValue: true,
     discount: 17,
   },
@@ -53,6 +61,8 @@ const TOKEN_PACKS: TokenPack[] = [
     price: 19.99,
     priceUSD: '$19.99',
     priceVND: '500.000 VND',
+    priceKRW: '₩24,000',
+    priceCNY: '¥140',
     discount: 20,
   },
   {
@@ -61,6 +71,8 @@ const TOKEN_PACKS: TokenPack[] = [
     price: 39.99,
     priceUSD: '$39.99',
     priceVND: '1.000.000 VND',
+    priceKRW: '₩48,000',
+    priceCNY: '¥280',
     discount: 20,
   },
 ];
@@ -78,9 +90,20 @@ export default function StoreScreen({ onClose, onPurchase }: StoreScreenProps) {
   const [showRestoringModal, setShowRestoringModal] = useState(false);
   const [showRestoreCompleteModal, setShowRestoreCompleteModal] = useState(false);
   const [selectedPack, setSelectedPack] = useState<TokenPack | null>(null);
+  const [showWatchVideoModal, setShowWatchVideoModal] = useState(false);
+  const [isWatchingVideo, setIsWatchingVideo] = useState(false);
 
   const getPrice = (pack: TokenPack): string => {
-    return i18n.language === 'vi' ? pack.priceVND : pack.priceUSD;
+    switch (i18n.language) {
+      case 'vi':
+        return pack.priceVND;
+      case 'ko':
+        return pack.priceKRW;
+      case 'zh':
+        return pack.priceCNY;
+      default:
+        return pack.priceUSD;
+    }
   };
 
   const handlePurchase = (pack: TokenPack) => {
@@ -93,6 +116,18 @@ export default function StoreScreen({ onClose, onPurchase }: StoreScreenProps) {
       setShowPurchaseModal(false);
       setShowPurchaseAlertModal(true);
     }
+  };
+
+  const watchVideoForTokens = async () => {
+    setIsWatchingVideo(true);
+    // Simulate video watching (3 seconds)
+    setTimeout(() => {
+      if (onPurchase) {
+        onPurchase(500);
+      }
+      setIsWatchingVideo(false);
+      setShowWatchVideoModal(false);
+    }, 3000);
   };
 
   return (
@@ -111,6 +146,16 @@ export default function StoreScreen({ onClose, onPurchase }: StoreScreenProps) {
         <View style={styles.disclaimerBox}>
           <Text style={styles.disclaimerText}>{t('store.disclaimer')}</Text>
         </View>
+
+        {/* Free Tokens - Watch Video */}
+        <TouchableOpacity
+          style={styles.watchVideoButton}
+          onPress={() => setShowWatchVideoModal(true)}
+        >
+          <Text style={styles.watchVideoEmoji}>🎬</Text>
+          <Text style={styles.watchVideoText}>Watch Video</Text>
+          <Text style={styles.watchVideoSubtext}>Earn 500 Tokens</Text>
+        </TouchableOpacity>
 
         {/* Token Packs */}
         <View style={styles.packsContainer}>
@@ -366,6 +411,49 @@ export default function StoreScreen({ onClose, onPurchase }: StoreScreenProps) {
             >
               <Text style={styles.restoreCompleteButtonText}>Done</Text>
             </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Watch Video Modal */}
+      <Modal
+        visible={showWatchVideoModal}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => !isWatchingVideo && setShowWatchVideoModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.watchVideoModalContent]}>
+            {isWatchingVideo ? (
+              <>
+                <Text style={styles.watchVideoPlayingEmoji}>🎬</Text>
+                <Text style={styles.watchVideoPlayingTitle}>Watching Video...</Text>
+                <ActivityIndicator size="large" color="#d4af37" style={{ marginVertical: 20 }} />
+                <Text style={styles.watchVideoPlayingCountdown}>Earning reward...</Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.watchVideoModalEmoji}>🎬✨</Text>
+                <Text style={styles.watchVideoModalTitle}>Watch a Video</Text>
+                <Text style={styles.watchVideoModalMessage}>
+                  Watch a quick video to earn 500 free LUCK tokens!
+                </Text>
+                <View style={styles.watchVideoModalButtons}>
+                  <TouchableOpacity
+                    style={styles.watchVideoCancelButton}
+                    onPress={() => setShowWatchVideoModal(false)}
+                  >
+                    <Text style={styles.watchVideoCancelButtonText}>Not Now</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.watchVideoConfirmButton}
+                    onPress={watchVideoForTokens}
+                  >
+                    <Text style={styles.watchVideoConfirmButtonText}>Watch Now</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
           </View>
         </View>
       </Modal>
@@ -825,6 +913,108 @@ const styles = StyleSheet.create({
     color: '#1a1a2e',
     fontWeight: 'bold',
     fontSize: 15,
+    textAlign: 'center',
+  },
+  watchVideoButton: {
+    backgroundColor: '#1a3a3a',
+    borderWidth: 2,
+    borderColor: '#d4af37',
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 15,
+    marginBottom: 15,
+    alignItems: 'center',
+  },
+  watchVideoEmoji: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  watchVideoText: {
+    color: '#d4af37',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  watchVideoSubtext: {
+    color: '#999',
+    fontSize: 12,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+  },
+  watchVideoModalContent: {
+    backgroundColor: '#1a3a3a',
+    borderColor: '#d4af37',
+    borderWidth: 2,
+    borderRadius: 12,
+    padding: 25,
+    minWidth: 300,
+    alignItems: 'center',
+  },
+  watchVideoModalEmoji: {
+    fontSize: 48,
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  watchVideoModalTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#d4af37',
+    textAlign: 'center',
+    marginBottom: 10,
+  },
+  watchVideoModalMessage: {
+    fontSize: 14,
+    color: '#fff',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  watchVideoModalButtons: {
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'center',
+  },
+  watchVideoCancelButton: {
+    backgroundColor: '#495057',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    minWidth: 100,
+  },
+  watchVideoCancelButtonText: {
+    color: '#fff',
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  watchVideoConfirmButton: {
+    backgroundColor: '#d4af37',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+    minWidth: 100,
+  },
+  watchVideoConfirmButtonText: {
+    color: '#1a1a2e',
+    textAlign: 'center',
+    fontWeight: 'bold',
+  },
+  watchVideoPlayingEmoji: {
+    fontSize: 48,
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  watchVideoPlayingTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#d4af37',
+    textAlign: 'center',
+  },
+  watchVideoPlayingCountdown: {
+    fontSize: 14,
+    color: '#999',
     textAlign: 'center',
   },
 });
