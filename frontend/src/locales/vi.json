@@ -1,0 +1,32 @@
+{
+  "game": {
+    "title": "🎮 Trò chơi LUCK36",
+    "selectNumbers": "Chọn 1-5 số:",
+    "wagerAmount": "Số tiền đặt cược:",
+    "draw": "🎲 RÚT THĂM",
+    "balance": "Số dư: {{amount}} LUCK",
+    "selected": "Đã chọn: {{numbers}}",
+    "minWager": "Số tiền đặt cược tối thiểu là 10 LUCK",
+    "maxWager": "Bạn chỉ có thể chọn tối đa 5 số",
+    "insufficientBalance": "Số dư không đủ",
+    "selectNumbers_error": "Vui lòng chọn ít nhất 1 số",
+    "createTestUser": "Tạo người dùng thử nghiệm mới",
+    "initializing": "Đang khởi tạo...",
+    "lastResult": "Kết quả trò chơi cuối cùng:",
+    "winning": "Số trúng thưởng: {{numbers}}",
+    "matched": "Trùng khớp: {{count}}",
+    "win": "✅ THẮNG: +{{payout}} LUCK",
+    "loss": "❌ THUA: -{{amount}} LUCK",
+    "tie": "➖ HÒA: 0 LUCK"
+  },
+  "auth": {
+    "success": "Thành công",
+    "error": "Lỗi",
+    "testUserCreated": "Người dùng thử nghiệm đã được tạo với {{amount}} token LUCK!"
+  },
+  "settings": {
+    "language": "Ngôn ngữ",
+    "english": "English",
+    "vietnamese": "Tiếng Việt"
+  }
+}

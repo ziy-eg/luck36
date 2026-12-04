@@ -1,0 +1,32 @@
+{
+  "game": {
+    "title": "🎮 LUCK36 Game",
+    "selectNumbers": "Select 1-5 Numbers:",
+    "wagerAmount": "Wager Amount:",
+    "draw": "🎲 DRAW",
+    "balance": "Balance: {{amount}} LUCK",
+    "selected": "Selected: {{numbers}}",
+    "minWager": "Minimum wager is 10 LUCK",
+    "maxWager": "You can select maximum 5 numbers",
+    "insufficientBalance": "Insufficient balance",
+    "selectNumbers_error": "Please select at least 1 number",
+    "createTestUser": "Create New Test User",
+    "initializing": "Initializing...",
+    "lastResult": "Last Game Result:",
+    "winning": "Winning: {{numbers}}",
+    "matched": "Matched: {{count}}",
+    "win": "✅ WIN: +{{payout}} LUCK",
+    "loss": "❌ LOSS: -{{amount}} LUCK",
+    "tie": "➖ TIE: 0 LUCK"
+  },
+  "auth": {
+    "success": "Success",
+    "error": "Error",
+    "testUserCreated": "Test user created with {{amount}} LUCK tokens!"
+  },
+  "settings": {
+    "language": "Language",
+    "english": "English",
+    "vietnamese": "Tiếng Việt"
+  }
+}
